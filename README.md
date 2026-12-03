@@ -1,3 +1,5 @@
+<p align="center"><img src="media/icon.png" width="128" alt="Agents Window Bridge for Claude icon"></p>
+
 # Agents Window Bridge for Claude
 
 Use your **Claude subscription** (Pro, Max, Team, Enterprise) in the VS Code **Agents window**:
