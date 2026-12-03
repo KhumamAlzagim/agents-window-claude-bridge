@@ -1,0 +1,16 @@
+# Built packages
+*.vsix
+
+# Never commit credentials or local Claude config
+.env
+*.dpapi
+settings.json
+settings.local.json
+.credentials.json
+
+# Tooling
+node_modules/
+.vscode-test/
+*.log
+.DS_Store
+Thumbs.db
