@@ -8,6 +8,19 @@ the Agents window on your current folder with its Claude Code sessions.
 
 *Not affiliated with or endorsed by Anthropic or Microsoft. Claude is a trademark of Anthropic.*
 
+## Download
+
+Get the latest `.vsix` from **[Releases](https://github.com/KhumamAlzagim/agents-window-claude-bridge/releases/latest)**,
+then install it:
+
+```powershell
+code --install-extension agents-window-claude-bridge-<version>.vsix
+```
+
+Or in VS Code: **Extensions** view → **…** menu → **Install from VSIX…**.
+
+Requires VS Code 1.149 or later.
+
 ## Sign in (once)
 
 Click **Agents ⚠** in the status bar, then **Sign In to Claude**. Claude's sign-in page opens in your
@@ -57,4 +70,4 @@ powershell -ExecutionPolicy Bypass -File build-vsix.ps1
 code --install-extension agents-window-claude-bridge-<version>.vsix
 ```
 
-`media/make-icon.ps1` redraws the icon.
+`media/make-icon.ps1` redraws the icon. See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
