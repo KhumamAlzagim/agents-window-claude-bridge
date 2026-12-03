@@ -11,9 +11,8 @@ const CMD = {
     showAll: 'claudeAgentsLauncher.showAllWorkspaceSessions',
     setup: 'claudeAgentsLauncher.setupLogin',
     signOut: 'claudeAgentsLauncher.removeLogin',
-    menu: 'claudeAgentsLauncher.claudeMenu',
+    ultracode: 'claudeAgentsLauncher.toggleUltracode',
 };
-let claudeItem;
 const SHOW_EXTERNAL = 'chat.agentSessions.showExternal';
 const NEVER_ASK_KEY = 'claudeAgentsLauncher.neverAskVisibility';
 const RESTART_AGENT_HOST = 'workbench.action.chat.restartLocalAgentHost';
@@ -169,147 +168,26 @@ function hasCredential() {
     return login.hasLogin() || !!process.env.CLAUDE_CODE_OAUTH_TOKEN || !!process.env.ANTHROPIC_API_KEY;
 }
 
-// ---------- Claude menu (effort + Ultracode), modeled on Claude Code's model menu ----------
+// ---------- Ultracode ----------
+// The Agents window's model menu only draws effort and context-size options, so Ultracode can't
+// appear there. Until VS Code adds it, this command toggles "ultracode" in ~/.claude/settings.json,
+// which Claude applies to every new session (including the Agents window's Claude harness).
 
-const BTN_LESS = { iconPath: new vscode.ThemeIcon('chevron-left'), tooltip: 'Less effort' };
-const BTN_MORE = { iconPath: new vscode.ThemeIcon('chevron-right'), tooltip: 'More effort' };
-
-function effortLabel(level) {
-    return controls.EFFORT_LEVELS.find(l => l.id === level)?.label ?? 'Agents window picker';
-}
-
-function buildMenuItems() {
-    const c = controls.getControls();
-    const signedIn = hasCredential();
-    const items = [];
-    if (!signedIn) {
-        items.push({ id: 'signin', label: '$(key) Sign In to Claude', detail: 'Use your Claude subscription in the Agents window' });
-    }
-    items.push({ label: 'Effort', kind: vscode.QuickPickItemKind.Separator });
-    items.push({
-        id: 'effort',
-        label: `Effort (${effortLabel(c.effort)})`,
-        description: c.effort ? controls.effortMeter(c.effort) : '○ ○ ○ ○ ○',
-        detail: c.effort
-            ? controls.EFFORT_LEVELS.find(l => l.id === c.effort).detail
-            : 'Not set here: each session uses the effort chosen in the Agents window',
-        buttons: [BTN_LESS, BTN_MORE],
-    });
-    items.push({
-        id: 'ultracode',
-        label: 'Ultracode',
-        description: c.ultracode ? '$(pass-filled) On' : '$(circle-large-outline) Off',
-        detail: 'Claude plans and runs multi-step workflows on its own, at any effort level',
-    });
-    items.push({ label: 'Model', kind: vscode.QuickPickItemKind.Separator });
-    items.push({
-        id: 'model',
-        label: '$(info) Choose the model in the Agents window',
-        detail: 'Click the model name next to the send button (Claude harness): Opus, Fable, Sonnet or Haiku',
-    });
-    items.push({ label: '', kind: vscode.QuickPickItemKind.Separator });
-    items.push({ id: 'agents', label: '$(agent) Open Agents Window' });
-    if (signedIn && login.hasLogin()) items.push({ id: 'signout', label: '$(sign-out) Sign Out of Claude' });
-    return items;
-}
-
-async function pickEffort(current) {
-    const items = [
-        { id: undefined, label: 'Agents window picker', description: '○ ○ ○ ○ ○', detail: 'Remove the override: each session uses the effort chosen in the Agents window' },
-        ...controls.EFFORT_LEVELS.map(l => ({ id: l.id, label: l.label, description: controls.effortMeter(l.id), detail: l.detail })),
-    ].map(i => ({ ...i, picked: i.id === current, label: (i.id === current ? '$(check) ' : '') + i.label }));
-    const pick = await vscode.window.showQuickPick(items, { title: 'Claude effort', placeHolder: 'How hard Claude thinks on each turn' });
-    return pick ? { level: pick.id } : undefined;
-}
-
-function applyControl(fn) {
+async function toggleUltracode() {
+    const on = !controls.getControls().ultracode;
     try {
-        fn();
+        controls.setUltracode(on);
     } catch (err) {
-        vscode.window.showErrorMessage(`Could not update Claude settings: ${err?.message ?? err}`);
-        return false;
-    }
-    refreshStatus();
-    return true;
-}
-
-function stepEffort(delta) {
-    const ids = controls.EFFORT_LEVELS.map(l => l.id);
-    const cur = controls.getControls().effort;
-    let i = cur ? ids.indexOf(cur) : ids.indexOf('high') - delta; // first step from "picker" lands on/near High
-    i = Math.max(0, Math.min(ids.length - 1, i + delta));
-    applyControl(() => controls.setEffort(ids[i]));
-}
-
-async function showClaudeMenu() {
-    const qp = vscode.window.createQuickPick();
-    qp.title = 'Claude';
-    qp.placeholder = 'Applies to new Claude turns in the Agents window and in every Claude Code app on this PC';
-    qp.matchOnDetail = false;
-    const render = (focusId) => {
-        qp.items = buildMenuItems();
-        const focus = qp.items.find(i => i.id === focusId);
-        if (focus) qp.activeItems = [focus];
-    };
-    render('effort');
-    qp.onDidTriggerItemButton(e => {
-        stepEffort(e.button === BTN_MORE ? 1 : -1);
-        render('effort');
-    });
-    qp.onDidAccept(async () => {
-        const item = qp.activeItems[0];
-        if (!item) return;
-        switch (item.id) {
-            case 'ultracode':
-                applyControl(() => controls.setUltracode(!controls.getControls().ultracode));
-                render('ultracode');
-                return;
-            case 'effort': {
-                qp.hide();
-                const r = await pickEffort(controls.getControls().effort);
-                if (r) applyControl(() => controls.setEffort(r.level));
-                showClaudeMenu();
-                return;
-            }
-            case 'model':
-                return;
-            case 'agents':
-                qp.hide();
-                await vscode.commands.executeCommand(CMD.open);
-                return;
-            case 'signin':
-                qp.hide();
-                await setupLogin();
-                return;
-            case 'signout':
-                qp.hide();
-                await vscode.commands.executeCommand(CMD.signOut);
-                return;
-        }
-    });
-    qp.onDidHide(() => qp.dispose());
-    qp.show();
-}
-
-function refreshClaudeItem() {
-    if (!claudeItem) return;
-    if (!vscode.workspace.getConfiguration('claudeAgentsLauncher').get('showStatusBar', true)) {
-        claudeItem.hide();
+        vscode.window.showErrorMessage(`Could not change Ultracode: ${err?.message ?? err}`);
         return;
     }
-    const c = controls.getControls();
-    const parts = [];
-    if (c.effort) parts.push(effortLabel(c.effort));
-    if (c.ultracode) parts.push('Ultracode');
-    claudeItem.text = `$(sparkle) Claude${parts.length ? `: ${parts.join(' · ')}` : ''}`;
-    claudeItem.tooltip = `Claude effort: ${effortLabel(c.effort)}\nUltracode: ${c.ultracode ? 'on' : 'off'}\n\nClick to change`;
-    claudeItem.show();
+    vscode.window.showInformationMessage(on
+        ? 'Ultracode is on for new Claude sessions (Agents window and other Claude Code apps on this PC).'
+        : 'Ultracode is off.');
 }
-
 // ---------- status bar ----------
 
 function refreshStatus() {
-    refreshClaudeItem();
     if (!statusItem) return;
     if (!vscode.workspace.getConfiguration('claudeAgentsLauncher').get('showStatusBar', true)) {
         statusItem.hide();
@@ -340,10 +218,6 @@ function activate(context) {
     statusItem.name = 'Claude Sessions in Agents Window';
     statusItem.command = CMD.open;
     context.subscriptions.push(statusItem);
-    claudeItem = vscode.window.createStatusBarItem('claudeAgentsLauncher.claude', vscode.StatusBarAlignment.Left, 49);
-    claudeItem.name = 'Claude Effort and Ultracode';
-    claudeItem.command = CMD.menu;
-    context.subscriptions.push(claudeItem);
 
     const reg = (id, fn) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
 
@@ -366,7 +240,7 @@ function activate(context) {
         vscode.window.showInformationMessage('The Agents window now shows Claude sessions from the last 30 days.');
     });
     reg(CMD.setup, setupLogin);
-    reg(CMD.menu, showClaudeMenu);
+    reg(CMD.ultracode, toggleUltracode);
     reg(CMD.signOut, async () => {
         const ok = await vscode.window.showWarningMessage(
             'Sign out of Claude for the Agents window?',

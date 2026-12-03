@@ -1,8 +1,8 @@
 {
   "name": "agents-window-claude-bridge",
   "displayName": "Agents Window Bridge for Claude",
-  "description": "Use your Claude subscription in the VS Code Agents window: one-click sign-in, effort and Ultracode controls, and quick access to each folder's Claude Code sessions. Not affiliated with Anthropic.",
-  "version": "0.4.0",
+  "description": "Use your Claude subscription in the VS Code Agents window: one-click sign-in, an Ultracode toggle, and quick access to each folder's Claude Code sessions. Not affiliated with Anthropic.",
+  "version": "0.4.1",
   "publisher": "local",
   "license": "MIT",
   "engines": {
@@ -34,10 +34,9 @@
         "icon": "$(agent)"
       },
       {
-        "command": "claudeAgentsLauncher.claudeMenu",
-        "title": "Effort and Ultracode",
-        "category": "Claude",
-        "icon": "$(sparkle)"
+        "command": "claudeAgentsLauncher.toggleUltracode",
+        "title": "Toggle Ultracode for New Claude Sessions",
+        "category": "Claude"
       },
       {
         "command": "claudeAgentsLauncher.showAllWorkspaceSessions",
@@ -93,7 +92,7 @@
         "claudeAgentsLauncher.showStatusBar": {
           "type": "boolean",
           "default": true,
-          "description": "Show the Agents and Claude buttons in the status bar."
+          "description": "Show the Agents button with the folder's session count in the status bar."
         },
         "claudeAgentsLauncher.showEditorTitleButton": {
           "type": "boolean",

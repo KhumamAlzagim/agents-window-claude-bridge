@@ -18,19 +18,17 @@ Behind the scenes the extension runs Claude Code's own `claude setup-token` in a
 [microsoft/vscode#350538](https://github.com/microsoft/vscode/issues/350538)), and restarts VS Code's
 local agent host so the Claude harness picks it up.
 
-## Effort and Ultracode
+## Model, effort and Ultracode
 
-Click **✦ Claude** in the status bar:
+* **Model and effort:** pick them in the Agents window itself: model name next to the send button →
+  **Anthropic** tab → the model, and its **High ›** submenu for effort.
+* **Ultracode:** run **Claude: Toggle Ultracode for New Claude Sessions** from the Command Palette.
+  It sets `"ultracode": true` in `~/.claude/settings.json`, so it also applies to other Claude Code
+  apps on this PC.
 
-| Row | What it does |
-|---|---|
-| **Effort** `○ ○ ● ○ ○` | Use **‹ ›** to step Low → Medium → High → Extra high → Max, or select the row to pick a level. "Agents window picker" removes the override. |
-| **Ultracode** | Toggle on/off. Claude plans and runs multi-step workflows on its own. |
-| **Model** | Chosen per session in the Agents window's own model menu. |
-
-Effort is stored as `env.CLAUDE_CODE_EFFORT_LEVEL` and Ultracode as `"ultracode": true` in
-`~/.claude/settings.json`. Claude reads both for every session, so **they also apply to other Claude
-Code apps on this PC** (the Claude Code extension, the CLI, Claude Desktop).
+Why not inside the Anthropic tab? The Agents window's model menu only draws effort and context-size
+options; anything else a harness offers is dropped, and that UI is part of VS Code's own
+(checksummed) code. A slider-style effort control and an Ultracode row there need a change in VS Code.
 
 ## Open the Agents window on this folder
 
